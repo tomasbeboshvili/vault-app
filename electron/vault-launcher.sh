@@ -9,11 +9,11 @@ fi
 
 # Espera a que Spring Boot responda
 echo "[vault] Esperando al servidor..."
-until curl -sf http://localhost:8080/api/vault > /dev/null 2>&1; do
+until curl -sf http://localhost:8081/api/vault > /dev/null 2>&1; do
   sleep 1
 done
 
 # Lanza Electron
-DEV_PORT=8080 NODE_ENV=development \
+DEV_PORT=8081 NODE_ENV=development \
   "$APP_DIR/electron/node_modules/.bin/electron" \
   "$APP_DIR/electron"
