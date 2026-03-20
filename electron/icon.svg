@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="48" fill="#141414"/>
+  <polygon
+    points="128,28 214,76 214,180 128,228 42,180 42,76"
+    fill="none"
+    stroke="#7c6af7"
+    stroke-width="10"
+  />
+  <polygon
+    points="128,68 182,99 182,157 128,188 74,157 74,99"
+    fill="#7c6af7"
+    opacity="0.15"
+  />
+  <text
+    x="128" y="148"
+    text-anchor="middle"
+    font-family="monospace"
+    font-size="72"
+    font-weight="500"
+    fill="#7c6af7"
+  >V</text>
+</svg>

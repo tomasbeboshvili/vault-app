@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Vault
+GenericName=Editor de notas
+Comment=Tu base de conocimiento personal en Markdown
+Exec=/home/tomasbeboshvili/Dev/personal/md-renderer/electron/vault-launcher.sh
+Icon=/home/tomasbeboshvili/Dev/personal/md-renderer/electron/icon.svg
+Terminal=false
+Categories=Utility;TextEditor;Office;
+Keywords=notas;markdown;conocimiento;vault;
+StartupWMClass=vault
+StartupNotify=true
