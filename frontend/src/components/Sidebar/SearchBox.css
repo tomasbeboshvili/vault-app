@@ -1,0 +1,58 @@
+#search-wrap { position: relative; }
+
+#search-icon {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text2);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+#search-box {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px 5px 24px;
+  color: var(--text0);
+  font-size: 11px;
+  font-family: var(--sans);
+  outline: none;
+  transition: border 0.15s;
+}
+#search-box:focus { border-color: var(--accent); background: var(--bg2); }
+#search-box::placeholder { color: var(--text3); }
+
+#search-results {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  z-index: 100;
+  max-height: 200px;
+  overflow-y: auto;
+  margin-top: 4px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+
+.search-result-item {
+  padding: 7px 10px;
+  cursor: pointer;
+  font-size: 11px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text1);
+}
+.search-result-item:last-child { border-bottom: none; }
+.search-result-item:hover { background: var(--bg3); color: var(--text0); }
+
+.search-result-path { font-size: 10px; color: var(--text2); margin-top: 2px; }
+
+.search-result-item mark {
+  background: none;
+  color: var(--accent);
+}

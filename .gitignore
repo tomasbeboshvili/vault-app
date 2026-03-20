@@ -1,0 +1,23 @@
+# Dependencies
+frontend/node_modules
+electron/node_modules
+
+# Builds
+frontend/dist
+backend/target
+electron/dist
+
+# Vault (notas personales, no van al repo)
+vault/
+
+# IDE
+.idea
+*.iml
+.vscode
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

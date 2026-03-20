@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vault — Editor de Notas</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg0: #0e0e0e;
+  --bg1: #141414;
+  --bg2: #1b1b1b;
+  --bg3: #222222;
+  --bg4: #2a2a2a;
+  --bg5: #333333;
+  --border: #2a2a2a;
+  --border2: #383838;
+  --text0: #e8e6df;
+  --text1: #a8a49e;
+  --text2: #5c5955;
+  --text3: #3a3835;
+  --accent: #7c6af7;
+  --accent-dim: rgba(124,106,247,0.15);
+  --accent-glow: rgba(124,106,247,0.08);
+  --green: #4caf7d;
+  --amber: #d4a043;
+  --red: #c0675a;
+  --blue: #5b9bd5;
+  --mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --serif: 'Lora', Georgia, serif;
+}
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--bg0); color: var(--text0); font-family: var(--mono); font-size: 13px; display: flex; flex-direction: column; }
+
+/* ── TOPBAR ── */
+#topbar {
+  height: 38px; display: flex; align-items: center; gap: 0;
+  background: var(--bg1); border-bottom: 1px solid var(--border);
+  padding: 0 12px; flex-shrink: 0; user-select: none;
+}
+#vault-logo {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 500; color: var(--text1);
+  letter-spacing: 0.06em; padding-right: 16px;
+  border-right: 1px solid var(--border); margin-right: 12px;
+}
+.logo-hex { color: var(--accent); font-size: 16px; }
+#breadcrumb { font-size: 11px; color: var(--text2); flex: 1; }
+#breadcrumb span { color: var(--text1); }
+#topbar-actions { display: flex; gap: 4px; }
+.top-btn {
+  padding: 4px 10px; background: none; border: 1px solid transparent;
+  border-radius: 5px; color: var(--text2); font-size: 11px; cursor: pointer;
+  font-family: var(--mono); transition: all 0.15s; white-space: nowrap;
+}
+.top-btn:hover { background: var(--bg3); border-color: var(--border2); color: var(--text1); }
+.top-btn.danger:hover { border-color: var(--red); color: var(--red); background: rgba(192,103,90,0.08); }
+
+/* ── LAYOUT ── */
+#app { display: flex; flex: 1; overflow: hidden; }
+
+/* ── SIDEBAR ── */
+#sidebar {
+  width: 230px; min-width: 230px; background: var(--bg1);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow: hidden;
+  transition: width 0.2s;
+}
+#sidebar.collapsed { width: 0; min-width: 0; }
+#sidebar-top {
+  padding: 10px 10px 6px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+#search-wrap { position: relative; }
+#search-icon { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--text2); font-size: 11px; pointer-events: none; }
+#search-box {
+  width: 100%; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 6px; padding: 5px 8px 5px 24px; color: var(--text0);
+  font-size: 11px; font-family: var(--mono); outline: none; transition: border 0.15s;
+}
+#search-box:focus { border-color: var(--accent); background: var(--bg2); }
+#search-box::placeholder { color: var(--text3); }
+#search-results {
+  display: none; position: absolute; top: 100%; left: 0; right: 0;
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 6px; z-index: 100; max-height: 200px; overflow-y: auto;
+  margin-top: 4px; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+.search-result-item {
+  padding: 7px 10px; cursor: pointer; font-size: 11px;
+  border-bottom: 1px solid var(--border); color: var(--text1);
+}
+.search-result-item:last-child { border-bottom: none; }
+.search-result-item:hover { background: var(--bg3); color: var(--text0); }
+.search-result-path { font-size: 10px; color: var(--text2); margin-top: 2px; }
+.search-highlight { color: var(--accent); }
+
+#sidebar-tabs {
+  display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.stab {
+  flex: 1; padding: 6px 4px; background: none; border: none;
+  font-size: 10px; font-family: var(--mono); color: var(--text2);
+  cursor: pointer; letter-spacing: 0.05em; text-transform: uppercase;
+  border-bottom: 2px solid transparent; transition: all 0.15s;
+}
+.stab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.stab:hover:not(.active) { color: var(--text1); }
+
+#file-panel, #tag-panel { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+#file-panel.active, #tag-panel.active { display: flex; }
+#file-scroll, #tag-scroll { flex: 1; overflow-y: auto; padding: 4px 0 8px; }
+#file-scroll::-webkit-scrollbar, #tag-scroll::-webkit-scrollbar { width: 3px; }
+#file-scroll::-webkit-scrollbar-thumb, #tag-scroll::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+
+.new-btn {
+  margin: 6px 8px; padding: 5px 10px;
+  background: none; border: 1px dashed var(--border2);
+  border-radius: 5px; color: var(--text2); font-size: 11px;
+  cursor: pointer; font-family: var(--mono); text-align: left;
+  transition: all 0.15s; flex-shrink: 0;
+}
+.new-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+/* folders */
+.folder-header {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 10px; cursor: pointer; color: var(--text2);
+  font-size: 11px; letter-spacing: 0.05em; user-select: none;
+  transition: color 0.15s;
+}
+.folder-header:hover { color: var(--text1); }
+.folder-arrow { font-size: 8px; transition: transform 0.15s; }
+.folder-arrow.open { transform: rotate(90deg); }
+.folder-body { display: none; }
+.folder-body.open { display: block; }
+.folder-count { margin-left: auto; font-size: 10px; opacity: 0.5; }
+
+/* note items */
+.note-item {
+  display: flex; align-items: center; gap: 7px;
+  padding: 5px 10px 5px 22px; cursor: pointer;
+  font-size: 12px; color: var(--text1);
+  border-left: 2px solid transparent; position: relative;
+  transition: all 0.1s;
+}
+.note-item:hover { background: var(--bg2); color: var(--text0); }
+.note-item.active {
+  background: var(--bg3); color: var(--text0);
+  border-left-color: var(--accent);
+}
+.note-icon { font-size: 10px; color: var(--text3); flex-shrink: 0; }
+.note-item.active .note-icon { color: var(--accent); }
+
+/* tags panel */
+.tag-section-title { font-size: 10px; color: var(--text2); letter-spacing: 0.07em; text-transform: uppercase; padding: 8px 10px 4px; }
+.tag-cloud { padding: 4px 10px 8px; display: flex; flex-wrap: wrap; gap: 5px; }
+.tag-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 3px 8px; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 20px; font-size: 11px; color: var(--text1); cursor: pointer;
+  transition: all 0.15s; font-family: var(--mono);
+}
+.tag-pill:hover { border-color: var(--accent); color: var(--accent); }
+.tag-pill.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+.tag-hash { opacity: 0.6; }
+.tag-cnt { font-size: 9px; opacity: 0.5; }
+.clear-filter {
+  display: none; margin: 4px 10px 8px;
+  padding: 3px 8px; background: rgba(192,103,90,0.1);
+  border: 1px solid var(--red); border-radius: 20px;
+  font-size: 11px; color: var(--red); cursor: pointer; font-family: var(--mono);
+}
+.clear-filter.visible { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ── MAIN ── */
+#main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+
+/* toolbar */
+#toolbar {
+  display: flex; align-items: center; gap: 3px;
+  padding: 6px 10px; border-bottom: 1px solid var(--border);
+  background: var(--bg1); flex-shrink: 0; flex-wrap: wrap;
+}
+.t-btn {
+  padding: 3px 7px; background: none; border: 1px solid transparent;
+  border-radius: 4px; color: var(--text2); font-size: 11px;
+  cursor: pointer; font-family: var(--mono); transition: all 0.12s;
+  white-space: nowrap;
+}
+.t-btn:hover { background: var(--bg3); border-color: var(--border2); color: var(--text0); }
+.t-sep { width: 1px; height: 14px; background: var(--border2); margin: 0 3px; flex-shrink: 0; }
+#note-title-input {
+  flex: 1; min-width: 120px; background: none; border: none; outline: none;
+  font-size: 13px; font-weight: 500; font-family: var(--mono);
+  color: var(--text0); padding: 0 8px; min-width: 0;
+}
+#note-title-input::placeholder { color: var(--text3); }
+.view-group { display: flex; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; flex-shrink: 0; margin-left: auto; }
+.v-btn {
+  padding: 3px 9px; background: none; border: none;
+  color: var(--text2); font-size: 11px; cursor: pointer;
+  font-family: var(--mono); transition: all 0.15s; border-right: 1px solid var(--border);
+}
+.v-btn:last-child { border-right: none; }
+.v-btn.active { background: var(--bg3); color: var(--text0); }
+.v-btn:hover:not(.active) { background: var(--bg2); color: var(--text1); }
+
+/* editor area */
+#editor-area { flex: 1; display: flex; overflow: hidden; position: relative; }
+#editor {
+  flex: 1; padding: 32px 48px; overflow-y: auto;
+  background: var(--bg0); border: none; outline: none;
+  color: var(--text0); font-family: var(--mono); font-size: 13px;
+  line-height: 1.8; resize: none; white-space: pre-wrap;
+  tab-size: 2;
+}
+#editor::-webkit-scrollbar { width: 4px; }
+#editor::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+#editor::selection { background: rgba(124,106,247,0.2); }
+
+.split-bar { width: 1px; background: var(--border); flex-shrink: 0; display: none; }
+#preview {
+  flex: 1; padding: 32px 48px; overflow-y: auto;
+  background: var(--bg0); display: none;
+  font-family: var(--serif); font-size: 15px; line-height: 1.85;
+  color: var(--text1);
+}
+#preview::-webkit-scrollbar { width: 4px; }
+#preview::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+#preview h1 { font-size: 24px; font-weight: 500; color: var(--text0); margin: 0 0 20px; padding-bottom: 10px; border-bottom: 1px solid var(--border); font-family: var(--serif); }
+#preview h2 { font-size: 18px; font-weight: 500; color: var(--text0); margin: 24px 0 10px; font-family: var(--serif); }
+#preview h3 { font-size: 15px; font-weight: 500; color: var(--text1); margin: 18px 0 8px; font-family: var(--serif); }
+#preview p { margin: 0 0 14px; }
+#preview code { background: var(--bg3); border-radius: 3px; padding: 1px 5px; font-family: var(--mono); font-size: 12px; color: #a78bfa; }
+#preview pre { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 16px; margin: 14px 0; overflow-x: auto; }
+#preview pre code { background: none; padding: 0; color: var(--text0); font-size: 12px; }
+#preview blockquote { border-left: 3px solid var(--accent); padding: 4px 16px; margin: 14px 0; color: var(--text1); background: var(--accent-glow); border-radius: 0 4px 4px 0; }
+#preview ul, #preview ol { padding-left: 24px; margin: 0 0 14px; }
+#preview li { margin: 4px 0; }
+#preview a { color: var(--accent); text-decoration: none; }
+#preview a:hover { text-decoration: underline; }
+#preview strong { color: var(--text0); font-weight: 600; }
+#preview em { color: var(--amber); font-style: italic; }
+#preview hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+#preview table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+#preview th { background: var(--bg2); color: var(--text0); padding: 7px 12px; text-align: left; border: 1px solid var(--border); font-family: var(--mono); font-size: 11px; }
+#preview td { padding: 6px 12px; border: 1px solid var(--border); color: var(--text1); }
+#preview tr:hover td { background: var(--bg2); }
+#preview input[type=checkbox] { accent-color: var(--accent); margin-right: 5px; }
+.wikilink {
+  background: var(--accent-dim); color: var(--accent);
+  border-radius: 3px; padding: 0 4px; cursor: pointer;
+  font-family: var(--mono); font-size: 12px;
+  border: 1px solid rgba(124,106,247,0.2); transition: all 0.12s;
+}
+.wikilink:hover { background: rgba(124,106,247,0.25); }
+.wikilink.broken { color: var(--text2); background: var(--bg3); border-color: var(--border); cursor: default; }
+.tag-inline { color: var(--green); font-family: var(--mono); font-size: 12px; }
+
+/* graph */
+#graph-wrap { flex: 1; display: none; flex-direction: column; background: var(--bg0); overflow: hidden; }
+#graph-canvas { flex: 1; width: 100%; cursor: grab; }
+#graph-canvas:active { cursor: grabbing; }
+#graph-legend {
+  padding: 8px 16px; border-top: 1px solid var(--border);
+  font-size: 10px; color: var(--text2); display: flex; gap: 16px;
+  flex-wrap: wrap; background: var(--bg1);
+}
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+/* status bar */
+#statusbar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 3px 12px; border-top: 1px solid var(--border);
+  background: var(--bg1); font-size: 10px; color: var(--text2);
+  flex-shrink: 0; letter-spacing: 0.03em;
+}
+.stat-pill {
+  padding: 1px 7px; border-radius: 8px; background: var(--bg3);
+  font-size: 10px; color: var(--text2); font-family: var(--mono);
+}
+#statusbar .ml { margin-left: auto; }
+
+/* empty state */
+#empty-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  flex: 1; gap: 12px; color: var(--text2); font-size: 13px;
+}
+.empty-hex { font-size: 48px; opacity: 0.15; }
+.empty-hint { font-size: 11px; color: var(--text3); }
+
+/* modal / confirm */
+#modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6); z-index: 200;
+  align-items: center; justify-content: center;
+}
+#modal-overlay.visible { display: flex; }
+#modal {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 24px; width: 340px;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+}
+#modal h3 { font-size: 14px; color: var(--text0); margin-bottom: 8px; }
+#modal p { font-size: 12px; color: var(--text1); margin-bottom: 20px; line-height: 1.6; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.modal-btn {
+  padding: 5px 14px; border-radius: 5px; font-size: 12px;
+  font-family: var(--mono); cursor: pointer; border: 1px solid var(--border2);
+  background: none; color: var(--text1); transition: all 0.15s;
+}
+.modal-btn.confirm { background: var(--red); border-color: var(--red); color: #fff; }
+.modal-btn:hover { background: var(--bg4); }
+.modal-btn.confirm:hover { opacity: 0.85; background: var(--red); }
+
+/* scrollbar global */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div id="vault-logo"><span class="logo-hex">⬡</span>Vault</div>
+  <div id="breadcrumb">Selecciona una nota</div>
+  <div id="topbar-actions">
+    <button class="top-btn" onclick="toggleSidebar()" title="Mostrar/ocultar sidebar">⊞ Sidebar</button>
+    <button class="top-btn" onclick="exportNote()" title="Exportar nota como .md">↓ Exportar</button>
+    <button class="top-btn danger" onclick="confirmDelete()" id="delete-btn" style="display:none">✕ Eliminar</button>
+  </div>
+</div>
+
+<div id="app">
+  <div id="sidebar">
+    <div id="sidebar-top">
+      <div id="search-wrap">
+        <span id="search-icon">⌕</span>
+        <input id="search-box" type="text" placeholder="Buscar notas..." autocomplete="off" />
+        <div id="search-results"></div>
+      </div>
+    </div>
+
+    <div id="sidebar-tabs">
+      <button class="stab active" onclick="switchTab('files', this)">Archivos</button>
+      <button class="stab" onclick="switchTab('tags', this)">Etiquetas</button>
+    </div>
+
+    <!-- FILES PANEL -->
+    <div id="file-panel" class="active">
+      <button class="new-btn" onclick="newNote()">+ Nueva nota</button>
+      <div id="file-scroll"></div>
+    </div>
+
+    <!-- TAGS PANEL -->
+    <div id="tag-panel">
+      <div id="tag-scroll">
+        <div class="tag-section-title">Todas las etiquetas</div>
+        <div class="tag-cloud" id="tag-cloud"></div>
+        <button class="clear-filter" id="clear-filter-btn" onclick="clearTagFilter()">✕ Quitar filtro</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="toolbar" style="display:none">
+      <button class="t-btn" onclick="fmt('**','**')" title="Negrita"><b>B</b></button>
+      <button class="t-btn" onclick="fmt('*','*')" title="Cursiva"><i>I</i></button>
+      <button class="t-btn" onclick="fmt('~~','~~')" title="Tachado"><s>S</s></button>
+      <button class="t-btn" onclick="fmt('`','`')" title="Código inline">⌥</button>
+      <div class="t-sep"></div>
+      <button class="t-btn" onclick="fmtLine('# ')">H1</button>
+      <button class="t-btn" onclick="fmtLine('## ')">H2</button>
+      <button class="t-btn" onclick="fmtLine('### ')">H3</button>
+      <div class="t-sep"></div>
+      <button class="t-btn" onclick="fmtLine('- ')">• Lista</button>
+      <button class="t-btn" onclick="fmtLine('1. ')">1. Lista</button>
+      <button class="t-btn" onclick="fmtLine('> ')">❝ Cita</button>
+      <button class="t-btn" onclick="fmtLine('- [ ] ')">☐ Tarea</button>
+      <button class="t-btn" onclick="fmt('[[',']]')" title="Enlace wiki">[[]]</button>
+      <div class="t-sep"></div>
+      <input id="note-title-input" type="text" placeholder="Título de la nota..." />
+      <div class="view-group">
+        <button class="v-btn active" onclick="setView('edit',this)" title="Editar">✎</button>
+        <button class="v-btn" onclick="setView('split',this)" title="Dividido">⊟</button>
+        <button class="v-btn" onclick="setView('preview',this)" title="Preview">◉</button>
+        <button class="v-btn" onclick="setView('graph',this)" title="Grafo">⬡</button>
+      </div>
+    </div>
+
+    <div id="editor-area">
+      <div id="empty-state">
+        <div class="empty-hex">⬡</div>
+        <div>Selecciona una nota o crea una nueva</div>
+        <div class="empty-hint">← usa el sidebar izquierdo</div>
+      </div>
+      <textarea id="editor" spellcheck="false" style="display:none"
+        placeholder="Escribe en Markdown...&#10;&#10;Usa [[nombre]] para enlazar notas&#10;Usa #etiqueta para organizar ideas&#10;&#10;--- separador&#10;**negrita** *cursiva* `código`"></textarea>
+      <div class="split-bar" id="split-bar"></div>
+      <div id="preview" style="display:none"></div>
+      <div id="graph-wrap">
+        <canvas id="graph-canvas"></canvas>
+        <div id="graph-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#7c6af7"></div>Nota activa</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#5a4fd4"></div>Muy conectada</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#2a2a2a;border:1px solid #444"></div>Sin enlaces</div>
+          <div style="margin-left:auto;color:var(--text3)">Clic en nodo para abrir · Rueda para zoom · Arrastra para mover</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="statusbar">
+      <span class="stat-pill" id="sb-mode">—</span>
+      <span id="sb-path">—</span>
+      <span class="stat-pill ml" id="sb-words">0 palabras</span>
+      <span class="stat-pill" id="sb-chars">0 chars</span>
+      <span class="stat-pill" id="sb-links">0 enlaces</span>
+    </div>
+  </div>
+</div>
+
+<!-- Modal confirm delete -->
+<div id="modal-overlay">
+  <div id="modal">
+    <h3>Eliminar nota</h3>
+    <p id="modal-msg">¿Estás seguro? Esta acción no se puede deshacer.</p>
+    <div class="modal-actions">
+      <button class="modal-btn" onclick="closeModal()">Cancelar</button>
+      <button class="modal-btn confirm" onclick="deleteCurrentNote()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ────────────────────────────────────────────────────────────────
+let vault = JSON.parse(localStorage.getItem('vault_data') || 'null') || {
+  folders: {
+    'Personal': [
+      { id: 1, title: 'Bienvenido', tags: ['inicio','ayuda'], content: `# Bienvenido a Vault\n\nTu base de conocimiento personal en la web. Guarda notas en **Markdown**, conecta ideas y visualiza el grafo de conocimiento.\n\n## Primeros pasos\n\n- Crea notas con el botón **+ Nueva nota**\n- Enlaza notas con \`[[Nombre de la nota]]\`\n- Organiza con #etiquetas\n- Alterna vistas con los botones ✎ ⊟ ◉ ⬡\n\n> Las ideas conectadas son más poderosas que las aisladas.\n\n## Atajos de formato\n\n| Botón | Acción |\n|-------|--------|\n| **B** | Negrita |\n| *I* | Cursiva |\n| H1/H2/H3 | Encabezados |\n| [[]] | Enlace wiki |\n| ☐ Tarea | Lista de tareas |\n\nVer también: [[Markdown Referencia]] y [[Zettelkasten]]\n\n#inicio #ayuda` },
+      { id: 2, title: 'Ideas', tags: ['ideas','personal'], content: `# Ideas\n\nColección de pensamientos en desarrollo.\n\n## Esta semana\n\n- [ ] Probar el grafo de notas\n- [ ] Enlazar esta nota con [[Zettelkasten]]\n- [x] Crear mi primer vault\n\n## Proyectos interesantes\n\n- Sistema [[PKM Web]]\n- Aprender sobre [[Zettelkasten]]\n- Leer *Deep Work* de Cal Newport\n\n## Fragmento favorito\n\n> El conocimiento que no se conecta es conocimiento que se pierde.\n\n#ideas #personal #proyectos` },
+    ],
+    'Proyectos': [
+      { id: 3, title: 'PKM Web', tags: ['proyecto','dev','web'], content: `# PKM Web\n\nSistema de gestión de conocimiento personal en el navegador.\n\n## Objetivo\n\nConstruir una alternativa web a [[Bienvenido|Obsidian]] que funcione sin instalación.\n\n## Funcionalidades\n\n- [x] Editor Markdown con sintaxis\n- [x] Vista preview renderizada\n- [x] Vista dividida editor+preview\n- [x] Grafo de conexiones\n- [x] Búsqueda full-text\n- [x] Etiquetas y carpetas\n- [x] Persistencia con localStorage\n- [ ] Exportar a .md\n- [ ] Importar carpetas\n\n## Stack técnico\n\n\`\`\`\nHTML + CSS + JavaScript vanilla\nSin dependencias externas\nAlmacenamiento: localStorage\n\`\`\`\n\n## Relacionado\n\nVer [[Zettelkasten]] para el método, [[Ideas]] para contexto.\n\n#proyecto #dev #web` },
+      { id: 4, title: 'Reunión de equipo', tags: ['trabajo','reunion'], content: `# Reunión de equipo\n\n**Fecha:** Hoy\n\n## Puntos tratados\n\n1. Revisión del sprint actual\n2. Nuevas funcionalidades para [[PKM Web]]\n3. Prioridades de la próxima semana\n\n## Decisiones\n\n- Priorizar el grafo de conexiones\n- Revisar [[Ideas]] pendientes antes del viernes\n- Documentar la arquitectura\n\n## Próximos pasos\n\n- [ ] Completar el diseño del grafo\n- [ ] Revisar PR abiertos\n- [ ] Actualizar documentación\n\n#trabajo #reunion #sprint` },
+    ],
+    'Conocimiento': [
+      { id: 5, title: 'Zettelkasten', tags: ['método','conocimiento','productividad'], content: `# Zettelkasten\n\nMétodo de gestión del conocimiento desarrollado por el sociólogo Niklas Luhmann, quien escribió más de 70 libros usando este sistema.\n\n## Los tres principios\n\n### 1. Notas atómicas\nCada nota contiene **una sola idea**. Ni más ni menos. Si tienes dos ideas, son dos notas.\n\n### 2. Conexiones explícitas\nUsa [[enlaces]] para conectar ideas relacionadas. Las conexiones crean nuevo conocimiento.\n\n### 3. Tus propias palabras\nNunca copies. Siempre reformula con tus palabras. Si no puedes explicarlo, no lo has entendido.\n\n## Por qué funciona\n\n> La inteligencia no está en las notas individuales, sino en la *red* de conexiones entre ellas.\n\n## Aplicaciones modernas\n\n- [[PKM Web]] — implementación web\n- Obsidian, Roam Research, Logseq\n\n## Lectura recomendada\n\n*How to Take Smart Notes* — Sönke Ahrens\n\n#método #conocimiento #productividad #zettelkasten`,},
+      { id: 6, title: 'Markdown Referencia', tags: ['markdown','referencia'], content: `# Markdown — Referencia rápida\n\n## Texto\n\n**negrita** — \`**texto**\`\n*cursiva* — \`*texto*\`\n~~tachado~~ — \`~~texto~~\`\n\`código\` — \`\\\`código\\\`\`\n\n## Encabezados\n\n\`\`\`\n# H1\n## H2\n### H3\n\`\`\`\n\n## Listas\n\n\`\`\`\n- item\n- item\n  - anidado\n\n1. primero\n2. segundo\n\n- [ ] tarea pendiente\n- [x] tarea completada\n\`\`\`\n\n## Citas y código\n\n\`\`\`\n> cita en bloque\n\n\`\`\`código en bloque\`\`\`\n\`\`\`\n\n## Tablas\n\n\`\`\`\n| Col 1 | Col 2 |\n|-------|-------|\n| a     | b     |\n\`\`\`\n\n## Especiales de Vault\n\n\`[[Nombre]]\` — enlace a otra nota\n\`#etiqueta\` — añade etiqueta a la nota\n\n#markdown #referencia` },
+    ]
+  },
+  nextId: 10
+};
+
+let currentNote = null;
+let currentView = 'edit';
+let activeTag = null;
+let graphOffX = 0, graphOffY = 0, graphScale = 1;
+let graphDragging = false, graphDragStart = null;
+let graphNodes = [], graphEdges = [];
+
+function saveVault() { localStorage.setItem('vault_data', JSON.stringify(vault)); }
+
+function allNotes() { return Object.values(vault.folders).flat(); }
+
+function findNote(id) { return allNotes().find(n => n.id === id); }
+
+function folderOf(id) {
+  return Object.entries(vault.folders).find(([,ns]) => ns.find(n => n.id === id))?.[0];
+}
+
+// ── SIDEBAR ─────────────────────────────────────────────────────────────
+function renderSidebar() {
+  renderFileTree();
+  renderTagCloud();
+}
+
+function renderFileTree() {
+  const scroll = document.getElementById('file-scroll');
+  scroll.innerHTML = '';
+  for (const [folder, notes] of Object.entries(vault.folders)) {
+    let filtered = notes;
+    if (activeTag) filtered = notes.filter(n => n.tags.includes(activeTag));
+    const fdiv = document.createElement('div');
+    const fOpen = true;
+    fdiv.innerHTML = `
+      <div class="folder-header" onclick="toggleFolder(this)">
+        <span class="folder-arrow open">▶</span>
+        <span style="font-size:10px;margin-right:4px">📁</span>
+        <span>${folder}</span>
+        <span class="folder-count">${filtered.length}</span>
+      </div>
+      <div class="folder-body open" data-folder="${folder}">
+        ${filtered.map(n => noteItemHTML(n)).join('')}
+      </div>`;
+    scroll.appendChild(fdiv);
+  }
+  if (activeTag) {
+    const cf = document.getElementById('clear-filter-btn');
+    cf && cf.classList.add('visible');
+  }
+}
+
+function noteItemHTML(n) {
+  const active = currentNote && currentNote.id === n.id ? 'active' : '';
+  return `<div class="note-item ${active}" onclick="openNote(${n.id})">
+    <span class="note-icon">◈</span>${escHtml(n.title)}
+  </div>`;
+}
+
+function toggleFolder(el) {
+  el.querySelector('.folder-arrow').classList.toggle('open');
+  el.nextElementSibling.classList.toggle('open');
+}
+
+function renderTagCloud() {
+  const counts = {};
+  allNotes().forEach(n => (n.tags||[]).forEach(t => counts[t] = (counts[t]||0)+1));
+  const tags = Object.keys(counts).sort();
+  const cloud = document.getElementById('tag-cloud');
+  if (!cloud) return;
+  cloud.innerHTML = tags.map(t =>
+    `<span class="tag-pill ${activeTag===t?'active':''}" onclick="setTagFilter('${t}')">
+      <span class="tag-hash">#</span>${t}<span class="tag-cnt">${counts[t]}</span>
+    </span>`
+  ).join('');
+  const cf = document.getElementById('clear-filter-btn');
+  if (cf) cf.classList.toggle('visible', !!activeTag);
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.stab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('file-panel').classList.toggle('active', tab === 'files');
+  document.getElementById('tag-panel').classList.toggle('active', tab === 'tags');
+}
+
+function setTagFilter(tag) {
+  activeTag = tag;
+  renderSidebar();
+}
+function clearTagFilter() {
+  activeTag = null;
+  renderSidebar();
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+// ── SEARCH ───────────────────────────────────────────────────────────────
+document.getElementById('search-box').addEventListener('input', function() {
+  const q = this.value.trim().toLowerCase();
+  const res = document.getElementById('search-results');
+  if (!q) { res.style.display = 'none'; return; }
+  const matches = allNotes().filter(n =>
+    n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q)
+  ).slice(0, 8);
+  if (!matches.length) { res.style.display = 'none'; return; }
+  res.style.display = 'block';
+  res.innerHTML = matches.map(n => {
+    const idx = n.content.toLowerCase().indexOf(q);
+    const snippet = idx >= 0 ? '...' + n.content.substring(Math.max(0,idx-20), idx+40).replace(/\n/g,' ') + '...' : '';
+    const hl = (s) => s.replace(new RegExp(q,'gi'), m => `<span class="search-highlight">${m}</span>`);
+    return `<div class="search-result-item" onclick="openNote(${n.id});closeSearch()">
+      ${hl(escHtml(n.title))}
+      ${snippet ? `<div class="search-result-path">${hl(escHtml(snippet))}</div>` : ''}
+    </div>`;
+  }).join('');
+});
+
+document.addEventListener('click', e => {
+  if (!document.getElementById('search-wrap').contains(e.target)) closeSearch();
+});
+function closeSearch() {
+  document.getElementById('search-results').style.display = 'none';
+  document.getElementById('search-box').value = '';
+}
+
+// ── NOTES ────────────────────────────────────────────────────────────────
+function openNote(id) {
+  saveCurrent();
+  currentNote = findNote(id);
+  if (!currentNote) return;
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('editor').style.display = currentView !== 'preview' && currentView !== 'graph' ? 'block' : 'none';
+  document.getElementById('toolbar').style.display = 'flex';
+  document.getElementById('delete-btn').style.display = 'inline-block';
+  document.getElementById('note-title-input').value = currentNote.title;
+  document.getElementById('editor').value = currentNote.content;
+  const folder = folderOf(id);
+  document.getElementById('breadcrumb').innerHTML = `${folder} / <span>${escHtml(currentNote.title)}</span>`;
+  updatePreview();
+  updateStatus();
+  renderSidebar();
+  setView(currentView, document.querySelector('.v-btn.active'));
+  if (currentView === 'graph') renderGraph();
+}
+
+function saveCurrent() {
+  if (!currentNote) return;
+  currentNote.content = document.getElementById('editor').value;
+  currentNote.title = document.getElementById('note-title-input').value || 'Sin título';
+  currentNote.tags = extractTags(currentNote.content);
+  saveVault();
+}
+
+function newNote() {
+  saveCurrent();
+  const id = vault.nextId++;
+  const note = { id, title: 'Nueva nota', tags: [], content: '# Nueva nota\n\n' };
+  const firstFolder = Object.keys(vault.folders)[0];
+  vault.folders[firstFolder].push(note);
+  saveVault();
+  renderSidebar();
+  openNote(id);
+  document.getElementById('note-title-input').focus();
+}
+
+function confirmDelete() {
+  if (!currentNote) return;
+  document.getElementById('modal-msg').textContent = `¿Eliminar "${currentNote.title}"? Esta acción no se puede deshacer.`;
+  document.getElementById('modal-overlay').classList.add('visible');
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('visible'); }
+function deleteCurrentNote() {
+  if (!currentNote) return;
+  const f = folderOf(currentNote.id);
+  if (f) vault.folders[f] = vault.folders[f].filter(n => n.id !== currentNote.id);
+  currentNote = null;
+  saveVault();
+  closeModal();
+  document.getElementById('editor').style.display = 'none';
+  document.getElementById('preview').style.display = 'none';
+  document.getElementById('graph-wrap').style.display = 'none';
+  document.getElementById('toolbar').style.display = 'none';
+  document.getElementById('delete-btn').style.display = 'none';
+  document.getElementById('empty-state').style.display = 'flex';
+  document.getElementById('breadcrumb').textContent = 'Selecciona una nota';
+  renderSidebar();
+}
+
+function extractTags(content) {
+  return [...new Set((content.match(/#([a-záéíóúñA-Z0-9_-]+)/g)||[]).map(t => t.slice(1)))];
+}
+
+// ── FORMAT ────────────────────────────────────────────────────────────────
+function fmt(before, after) {
+  const ed = document.getElementById('editor');
+  const s = ed.selectionStart, e = ed.selectionEnd, sel = ed.value.substring(s, e);
+  ed.value = ed.value.substring(0, s) + before + sel + after + ed.value.substring(e);
+  ed.selectionStart = ed.selectionEnd = s + before.length + sel.length;
+  ed.focus(); updatePreview(); updateStatus();
+}
+function fmtLine(prefix) {
+  const ed = document.getElementById('editor');
+  const s = ed.selectionStart;
+  const lineStart = ed.value.lastIndexOf('\n', s - 1) + 1;
+  ed.value = ed.value.substring(0, lineStart) + prefix + ed.value.substring(lineStart);
+  ed.selectionStart = ed.selectionEnd = s + prefix.length;
+  ed.focus(); updatePreview(); updateStatus();
+}
+
+// ── VIEW ──────────────────────────────────────────────────────────────────
+function setView(view, btn) {
+  currentView = view;
+  if (btn) {
+    document.querySelectorAll('.v-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const ed = document.getElementById('editor');
+  const pv = document.getElementById('preview');
+  const gw = document.getElementById('graph-wrap');
+  const sb = document.getElementById('split-bar');
+  ed.style.display = 'none'; pv.style.display = 'none';
+  gw.style.display = 'none'; sb.style.display = 'none';
+  if (!currentNote) return;
+  if (view === 'edit') { ed.style.display = 'block'; }
+  else if (view === 'preview') { pv.style.display = 'block'; updatePreview(); }
+  else if (view === 'split') {
+    ed.style.display = 'block'; sb.style.display = 'block';
+    pv.style.display = 'block'; updatePreview();
+  } else if (view === 'graph') {
+    gw.style.display = 'flex'; renderGraph();
+  }
+}
+
+// ── MARKDOWN ──────────────────────────────────────────────────────────────
+function parseMarkdown(text) {
+  const notes = allNotes();
+  let h = text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/```([\s\S]*?)```/g, (_,c) => `<pre><code>${c.trim()}</code></pre>`)
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/^#{3} (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^#{2} (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/~~(.+?)~~/g, '<s>$1</s>')
+    .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
+    .replace(/^---$/gm, '<hr>')
+    .replace(/\|(.+)\|/g, (m) => {
+      const cells = m.split('|').filter(c => c.trim() !== '');
+      return '<tr>' + cells.map(c => c.trim().match(/^[-:]+$/) ? '' : `<td>${c.trim()}</td>`).join('') + '</tr>';
+    })
+    .replace(/(<tr>.*<\/tr>)/gs, '<table>$1</table>')
+    .replace(/- \[x\]/gi, '<li><input type="checkbox" checked disabled>')
+    .replace(/- \[ \]/g, '<li><input type="checkbox" disabled>')
+    .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, (_, target, label) => {
+      const found = notes.find(n => n.title.toLowerCase() === target.toLowerCase());
+      return found
+        ? `<span class="wikilink" onclick="openNote(${found.id})">${escHtml(label)}</span>`
+        : `<span class="wikilink broken">[[${escHtml(label)}]]</span>`;
+    })
+    .replace(/\[\[([^\]]+)\]\]/g, (_, t) => {
+      const found = notes.find(n => n.title.toLowerCase() === t.toLowerCase());
+      return found
+        ? `<span class="wikilink" onclick="openNote(${found.id})">[[${escHtml(t)}]]</span>`
+        : `<span class="wikilink broken">[[${escHtml(t)}]]</span>`;
+    })
+    .replace(/#([a-záéíóúñA-Z0-9_-]+)/g, '<span class="tag-inline">#$1</span>')
+    .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2" target="_blank">$1</a>');
+
+  return h.split('\n').map(line => {
+    if (line.match(/^<(h[123]|pre|ul|ol|li|blockquote|hr|table|tr|div)/)) return line;
+    if (line.trim() === '') return '<br>';
+    return `<p>${line}</p>`;
+  }).join('\n');
+}
+
+function updatePreview() {
+  const content = document.getElementById('editor').value;
+  if (currentNote) { currentNote.content = content; currentNote.tags = extractTags(content); }
+  if (currentView === 'preview' || currentView === 'split') {
+    document.getElementById('preview').innerHTML = parseMarkdown(content);
+  }
+}
+
+function updateStatus() {
+  const text = document.getElementById('editor').value;
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const chars = text.length;
+  const links = (text.match(/\[\[.+?\]\]/g)||[]).length;
+  document.getElementById('sb-words').textContent = words + ' palabras';
+  document.getElementById('sb-chars').textContent = chars + ' chars';
+  document.getElementById('sb-links').textContent = links + ' enlaces';
+  document.getElementById('sb-mode').textContent = currentNote ? 'Markdown' : '—';
+  if (currentNote) {
+    const f = folderOf(currentNote.id);
+    document.getElementById('sb-path').textContent = (f || '') + ' / ' + currentNote.title;
+  }
+}
+
+// ── GRAPH ─────────────────────────────────────────────────────────────────
+function buildGraph() {
+  const notes = allNotes();
+  graphNodes = notes.map((n, i) => ({
+    id: n.id, title: n.title,
+    x: 0, y: 0, vx: 0, vy: 0,
+    links: 0
+  }));
+  graphEdges = [];
+  const re = /\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;
+  notes.forEach(n => {
+    let m; const seen = new Set();
+    while ((m = re.exec(n.content)) !== null) {
+      const t = notes.find(x => x.title.toLowerCase() === m[1].toLowerCase());
+      if (t && t.id !== n.id && !seen.has(t.id)) {
+        seen.add(t.id);
+        graphEdges.push({ from: n.id, to: t.id });
+        const fn = graphNodes.find(x => x.id === n.id);
+        const tn = graphNodes.find(x => x.id === t.id);
+        if (fn) fn.links++;
+        if (tn) tn.links++;
+      }
+    }
+    re.lastIndex = 0;
+  });
+}
+
+function renderGraph() {
+  const canvas = document.getElementById('graph-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth;
+  canvas.height = canvas.offsetHeight;
+  buildGraph();
+  // radial layout with some jitter
+  const n = graphNodes.length;
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const R = Math.min(canvas.width, canvas.height) * 0.33;
+  graphNodes.forEach((nd, i) => {
+    const a = (2 * Math.PI * i / n) - Math.PI / 2;
+    const jitter = nd.links > 0 ? 0 : R * 0.15;
+    nd.x = cx + R * Math.cos(a) + (Math.random() - 0.5) * jitter;
+    nd.y = cy + R * Math.sin(a) + (Math.random() - 0.5) * jitter;
+  });
+  drawGraph(ctx, canvas.width, canvas.height);
+}
+
+function drawGraph(ctx, W, H) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(graphOffX, graphOffY);
+  ctx.scale(graphScale, graphScale);
+  // edges
+  graphEdges.forEach(e => {
+    const a = graphNodes.find(n => n.id === e.from);
+    const b = graphNodes.find(n => n.id === e.to);
+    if (!a || !b) return;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = 'rgba(60,56,53,0.8)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+  // nodes
+  graphNodes.forEach(nd => {
+    const isActive = currentNote && currentNote.id === nd.id;
+    const r = 5 + Math.min(nd.links * 2.5, 12);
+    ctx.beginPath();
+    ctx.arc(nd.x, nd.y, r, 0, Math.PI * 2);
+    if (isActive) ctx.fillStyle = '#7c6af7';
+    else if (nd.links > 2) ctx.fillStyle = '#4a3fb5';
+    else if (nd.links > 0) ctx.fillStyle = '#2e2a6e';
+    else ctx.fillStyle = '#222';
+    ctx.fill();
+    ctx.strokeStyle = isActive ? '#a89ff7' : (nd.links > 0 ? '#3d3580' : '#3a3835');
+    ctx.lineWidth = isActive ? 2 : 1;
+    ctx.stroke();
+    // label
+    ctx.fillStyle = isActive ? '#e8e6df' : '#5c5955';
+    ctx.font = `${isActive ? '500 ' : ''}11px -apple-system,sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(nd.title.length > 18 ? nd.title.substring(0,16)+'…' : nd.title, nd.x, nd.y + r + 14);
+  });
+  ctx.restore();
+}
+
+// graph interaction
+const gc = document.getElementById('graph-canvas');
+gc.addEventListener('mousedown', e => {
+  graphDragging = true;
+  graphDragStart = { x: e.clientX - graphOffX, y: e.clientY - graphOffY };
+});
+gc.addEventListener('mousemove', e => {
+  if (!graphDragging) return;
+  graphOffX = e.clientX - graphDragStart.x;
+  graphOffY = e.clientY - graphDragStart.y;
+  const ctx = gc.getContext('2d');
+  drawGraph(ctx, gc.width, gc.height);
+});
+gc.addEventListener('mouseup', e => {
+  if (!graphDragging) return;
+  graphDragging = false;
+  // click detection
+  const rect = gc.getBoundingClientRect();
+  const mx = (e.clientX - rect.left - graphOffX) / graphScale;
+  const my = (e.clientY - rect.top - graphOffY) / graphScale;
+  const hit = graphNodes.find(nd => {
+    const r = 5 + Math.min(nd.links * 2.5, 12) + 6;
+    return Math.hypot(mx - nd.x, my - nd.y) < r;
+  });
+  if (hit) openNote(hit.id);
+});
+gc.addEventListener('wheel', e => {
+  e.preventDefault();
+  const delta = e.deltaY > 0 ? 0.9 : 1.1;
+  graphScale = Math.min(Math.max(graphScale * delta, 0.3), 3);
+  const ctx = gc.getContext('2d');
+  drawGraph(ctx, gc.width, gc.height);
+}, { passive: false });
+
+// ── EVENTS ────────────────────────────────────────────────────────────────
+document.getElementById('editor').addEventListener('input', () => {
+  updatePreview(); updateStatus();
+  if (currentNote) {
+    currentNote.content = document.getElementById('editor').value;
+    currentNote.tags = extractTags(currentNote.content);
+  }
+});
+document.getElementById('note-title-input').addEventListener('input', e => {
+  if (currentNote) {
+    currentNote.title = e.target.value;
+    document.getElementById('breadcrumb').innerHTML = `${folderOf(currentNote.id)} / <span>${escHtml(e.target.value)}</span>`;
+    renderSidebar();
+    saveVault();
+  }
+});
+
+// autosave every 2s
+setInterval(() => { saveCurrent(); }, 2000);
+
+// keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); saveCurrent(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'b' && currentNote) { e.preventDefault(); fmt('**','**'); }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'i' && currentNote) { e.preventDefault(); fmt('*','*'); }
+});
+
+// export
+function exportNote() {
+  if (!currentNote) return;
+  saveCurrent();
+  const blob = new Blob([currentNote.content], { type: 'text/markdown' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = currentNote.title.replace(/[^a-z0-9]/gi,'_') + '.md';
+  a.click();
+}
+
+function escHtml(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+renderSidebar();
+</script>
+</body>
+</html>

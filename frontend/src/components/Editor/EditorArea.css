@@ -1,0 +1,41 @@
+#editor-area {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+
+#editor {
+  flex: 1;
+  padding: 32px 48px;
+  overflow-y: auto;
+  background: var(--bg0);
+  border: none;
+  outline: none;
+  color: var(--text0);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.8;
+  resize: none;
+  white-space: pre-wrap;
+  tab-size: 2;
+}
+#editor::-webkit-scrollbar { width: 4px; }
+#editor::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+#editor::selection { background: rgba(124,106,247,0.2); }
+
+.split-bar { width: 1px; background: var(--border); flex-shrink: 0; }
+
+/* empty state */
+#empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 12px;
+  color: var(--text2);
+  font-size: 13px;
+}
+.empty-hex { font-size: 48px; opacity: 0.15; }
+.empty-hint { font-size: 11px; color: var(--text3); }

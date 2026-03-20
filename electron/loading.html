@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    background: #0e0e0e;
+    color: #5c5955;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 13px;
+    -webkit-app-region: drag;
+  }
+  .hex { font-size: 48px; color: #2a2a2a; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse {
+    0%, 100% { color: #2a2a2a; }
+    50%       { color: #7c6af7; }
+  }
+  .msg { letter-spacing: 0.08em; }
+  .dots::after {
+    content: '';
+    animation: dots 1.5s steps(4, end) infinite;
+  }
+  @keyframes dots {
+    0%   { content: ''; }
+    25%  { content: '.'; }
+    50%  { content: '..'; }
+    75%  { content: '...'; }
+  }
+</style>
+</head>
+<body>
+  <div class="hex">⬡</div>
+  <div class="msg">Iniciando vault<span class="dots"></span></div>
+</body>
+</html>

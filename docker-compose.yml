@@ -1,0 +1,11 @@
+services:
+
+  vault:
+    build: .
+    image: tuusuario/vault-app:latest   # cambia tuusuario por tu Docker Hub user
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./vault:/vault                  # monta tu carpeta de notas aquí
+    environment:
+      - VAULT_DIR=/vault

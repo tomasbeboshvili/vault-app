@@ -1,0 +1,40 @@
+{
+  "name": "vault",
+  "version": "0.1.0",
+  "description": "Vault — editor de notas personal",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev":   "NODE_ENV=development electron .",
+    "dist":  "electron-builder",
+    "dist:all": "electron-builder --linux --mac --win"
+  },
+  "devDependencies": {
+    "electron": "^32.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.vault.app",
+    "productName": "Vault",
+    "files": [
+      "main.js",
+      "loading.html"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/target/vault-backend-0.0.1-SNAPSHOT.jar",
+        "to":   "app.jar"
+      }
+    ],
+    "linux": {
+      "target": "AppImage",
+      "category": "Utility"
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "win": {
+      "target": "nsis"
+    }
+  }
+}
